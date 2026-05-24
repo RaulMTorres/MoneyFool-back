@@ -1,0 +1,111 @@
+// =====================================================
+// DBML para dbdiagram.io - Sistema de Inventario
+// =====================================================
+// Copia este código en: https://dbdiagram.io/d
+
+Project MoneyFool {
+  database_type: 'PostgreSQL'
+  Note: 'Sistema de Gestión de Inventario Multi-Almacén'
+}
+
+
+// TABLAS DE SEGURIDAD
+
+
+Table permission {
+  code varchar [pk, note: 'Ej: product:create, product:delete']
+  
+  Note: 'Permisos del sistema'
+}
+
+Table role {
+  name varchar [pk]
+  
+  Note: 'Roles de usuario'
+}
+
+Table role_permissions {
+  role_name varchar [pk, ref: > role.name]
+  permission_code varchar [pk, ref: > permission.code]
+  
+  Note: 'Relación Roles-Permisos'
+}
+
+// =====================================================
+// TABLA USUARIOS
+// =====================================================
+
+Table users {
+  id bigserial [pk, increment]
+  first_name varchar
+  last_name varchar
+  username varchar [note: 'Indexed']
+  email varchar [note: 'Indexed']
+  password varchar
+  enabled boolean [default: false]
+  locked boolean [default: false]
+  created_at timestamp [default: `CURRENT_TIMESTAMP`]
+  updated_at timestamp [default: `CURRENT_TIMESTAMP`]
+  created_by bigint
+  updated_by bigint
+  owner_id bigint [ref: > users.id, note: 'Usuario creador/propietario']
+  
+  indexes {
+    username
+    email
+    owner_id
+  }
+  
+  Note: 'Usuarios del sistema'
+}
+
+Table user_roles {
+  user_id bigint [pk, ref: > users.id]
+  role_name varchar [pk, ref: > role.name]
+  
+  Note: 'Roles asignados a usuarios'
+}
+
+Table user_additional_permissions {
+  user_id bigint [pk, ref: > users.id]
+  permission_code varchar [pk, ref: > permission.code]
+  
+  Note: 'Permisos adicionales por usuario'
+}
+
+Table user_revoked_permissions {
+  user_id bigint [pk, ref: > users.id]
+  permission_code varchar [pk, ref: > permission.code]
+  
+  Note: 'Permisos revocados por usuario'
+}
+
+Table gastos {
+  id integer [pk, increment]
+  user_id integer [not null]
+  mes_anio date [not null, note: 'El primer día del mes al que pertenece el gasto']
+  hipoteca "decimal(12,2)" [default: 0]
+  alquiler "decimal(12,2)" [default: 0]
+  luz "decimal(12,2)" [default: 0]
+  agua "decimal(12,2)" [default: 0]
+  wifi "decimal(12,2)" [default: 0]
+  gas "decimal(12,2)" [default: 0]
+  gasolina "decimal(12,2)" [default: 0]
+  transporte_publico "decimal(12,2)" [default: 0]
+  restaurante "decimal(12,2)" [default: 0]
+  comida "decimal(12,2)" [default: 0]
+  gimnasio "decimal(12,2)" [default: 0]
+  telefono "decimal(12,2)" [default: 0]
+  seguro_salud "decimal(12,2)" [default: 0]
+  seguro_hogar "decimal(12,2)" [default: 0]
+  seguro_coche "decimal(12,2)" [default: 0]
+  otros_prestamos "decimal(12,2)" [default: 0]
+  otros_gastos "decimal(12,2)" [default: 0]
+  inversiones "decimal(12,2)" [default: 0]
+  comentario text
+}
+
+// Relación 1:N entre usuarios y gastos con borrado en cascada
+Ref: gastos.user_id > usuarios.id [delete: cascade]
+
+
